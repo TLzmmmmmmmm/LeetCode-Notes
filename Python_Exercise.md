@@ -2,24 +2,7 @@
 
 ## Core Idea
 
-Use **Backtracking (DFS)** to generate all possible letter combinations.
-
-For each digit, choose one letter, recursively process the next digit, and save the combination when all digits have been processed.
-
-```python
-def backtrack(index, path):
-    if index == len(available):
-        output.append(path)
-        return
-
-    for letter in available[index]:
-        backtrack(index + 1, path + letter)
-```
-
-- `index`: current digit position
-- `path`: letters selected so far
-- **Base case:** `index == len(available)` means a complete combination has been formed
-- `path + letter` creates a new string without modifying the original path
+**Backtracking (DFS):** choose one letter per digit and save the path when all digits have been processed.
 
 ## Recommended Pattern
 
@@ -29,16 +12,9 @@ class Solution:
         if not digits:
             return []
 
-        letters = [
-            "abc", "def", "ghi", "jkl",
-            "mno", "pqrs", "tuv", "wxyz"
-        ]
-
-        available = [
-            letters[int(number) - 2]
-            for number in digits
-        ]
-
+        letters = ["abc", "def", "ghi", "jkl",
+                   "mno", "pqrs", "tuv", "wxyz"]
+        available = [letters[int(d) - 2] for d in digits]
         output = []
 
         def backtrack(index, path):
@@ -55,28 +31,19 @@ class Solution:
 
 ## Mistakes to Remember
 
-- Python uses `len(array)`, not `array.length()`
-- `digits.split()` splits by whitespace, not individual characters; directly iterate over the string
-- `"abc".split()` returns `["abc"]`, not `["a", "b", "c"]`
-- Use `int(number)`, not `(int)number`
-- The base case is `index == len(available)`, not `>`
-- Use `path + letter` instead of `path += letter` to avoid accumulating letters across sibling branches
-- Nested functions can access enclosing variables (`available`, `output`) through Python's **LEGB scope rule**
-- `output.append(path)` modifies the existing list and does not require `nonlocal`
-- In the iterative approach, initialize `output = [""]`, not `[]`, to provide an initial empty combination
+- Iterate over a string directly; `split()` does not split it into characters.
+- Stop at `index == len(available)`, not `>`.
+- Use `path + letter` to keep sibling branches independent; `path += letter` inside the loop changes the local path for later iterations.
+- Nested functions can access enclosing variables; `output.append(path)` does not require `nonlocal`.
+- An iterative solution starts with `[""]`, not `[]`.
 
 ## Complexity
 
-Let `n` be the number of digits. Each digit has at most 4 possible letters.
-
-- Time: `O(n * 4^n)` — generate up to `4^n` combinations, each of length `n`
-- Space: `O(n * 4^n)` including the output
+- Time: `O(n * 4^n)`; Space: `O(n * 4^n)` including output, for `n` digits.
 
 ## Takeaway
 
-> Backtracking = Choose → Recurse → Return → Try the next choice.
->
-> Use DFS to explore all combinations, stop when the path is complete, and keep recursive branches independent.
+> Choose → Recurse → Return → Try the next choice.
 
 ---
 
@@ -84,71 +51,39 @@ Let `n` be the number of digits. Each digit has at most 4 possible letters.
 
 ## Core Idea
 
-Use a **Hash Set** to record the elements that have already been visited.
-
-If an element is already in the set, a duplicate has been found. Otherwise, insert the element and continue.
-
-```python
-visited = set()
-
-for num in nums:
-    if num in visited:
-        return True
-    visited.add(num)
-```
-
-- A set stores unique elements and supports average `O(1)` membership checks.
-- Unlike a list indexed by value, a set can handle negative numbers and large integers without allocating unused positions.
+Use a **Hash Set** to detect whether a number has already appeared.
 
 ## Recommended Pattern
 
 ```python
 class Solution:
     def containsDuplicate(self, nums: list[int]) -> bool:
-        visited = set()
+        seen = set()
 
         for num in nums:
-            if num in visited:
+            if num in seen:
                 return True
-            visited.add(num)
+            seen.add(num)
 
         return False
 ```
 
-**Alternative: Set conversion**
-
-```python
-class Solution:
-    def containsDuplicate(self, nums: list[int]) -> bool:
-        return len(set(nums)) != len(nums)
-```
-
-`set(nums)` removes duplicate elements. If its size is smaller than the original list, a duplicate exists.
+Alternative: `return len(set(nums)) != len(nums)`.
 
 ## Mistakes to Remember
 
-- `len(nums)` returns an integer and is not iterable. Use `range(len(nums))` instead.
-- Initialize a list of zeros with `[0] * len(nums)` or `[0 for _ in range(len(nums))]`.
-- `visited[num]` is unsafe when `num` is not a valid list index; negative indices may also refer to unrelated positions.
-- Python uses `True` and `False`, not `true` and `false`.
-- Return `True` when a duplicate is found, not when all elements are distinct.
-- Use `set()` for an empty set; `{}` creates an empty dictionary.
-- Use `visited.add(num)` to insert and `num in visited` to check membership.
+- Do not use arbitrary numbers as list indices; they may be negative or out of bounds.
+- `set()` creates an empty set; `{}` creates a dictionary.
+- `len(nums)` is an integer, not an iterable; use `range(len(nums))` for indices.
+- Return `True` when a duplicate exists, not when all values are distinct.
 
 ## Complexity
 
-Let `n` be the number of elements.
-
-- Time: `O(n)` on average for both approaches
-- Space: `O(n)` in the worst case for the set
-
-The first approach can terminate early when it finds a duplicate.
+- Time: `O(n)` on average; Space: `O(n)`.
 
 ## Takeaway
 
-> Hash Set = Record existence → Check membership in average O(1) time.
->
-> Use a set when only the existence of an element matters, not its frequency or index.
+> Use a Hash Set when only existence matters.
 
 ---
 
@@ -156,23 +91,7 @@ The first approach can terminate early when it finds a duplicate.
 
 ## Core Idea
 
-Use a **Hash Map** to count character frequencies.
-
-Two strings are anagrams if and only if every character appears the same number of times in both strings.
-
-For example, `"aab"` and `"abb"` have the same set of characters, but different frequencies. A set alone cannot distinguish them.
-
-```python
-counts = {}
-
-for char in t:
-    counts[char] = counts.get(char, 0) + 1
-```
-
-- Key: character
-- Value: number of occurrences
-- Subtract one from the corresponding count for each character in `s`.
-- If a character is missing or its remaining count is zero, the strings are not anagrams.
+**Frequency Counting:** anagrams have identical character counts, not just identical sets of characters.
 
 ## Recommended Pattern
 
@@ -183,60 +102,33 @@ class Solution:
             return False
 
         counts = {}
+        for c in t:
+            counts[c] = counts.get(c, 0) + 1
 
-        for char in t:
-            counts[char] = counts.get(char, 0) + 1
-
-        for char in s:
-            if char not in counts or counts[char] == 0:
+        for c in s:
+            if counts.get(c, 0) == 0:
                 return False
-            counts[char] -= 1
+            counts[c] -= 1
 
         return True
 ```
 
-Because the strings have equal lengths, consuming one available character per iteration guarantees that all counts are zero at the end.
-
-**Alternative: Counter**
-
-```python
-from collections import Counter
-
-class Solution:
-    def isAnagram(self, s: str, t: str) -> bool:
-        return Counter(s) == Counter(t)
-```
-
-`Counter` is a subclass of `dict` designed for frequency counting.
-
-```python
-c = Counter("aab")
-c["a"]                    # 2
-c["z"]                    # 0 (does not insert the key)
-dict(c)                   # {'a': 2, 'b': 1}
-```
+Pythonic alternative: import `Counter` from `collections`, then use `return Counter(s) == Counter(t)` inside the method.
 
 ## Mistakes to Remember
 
-- A set records existence, not frequency. Equal lengths and equal sets do not imply anagrams.
-- An ordinary dictionary raises `KeyError` when accessing a missing key with `d[key]`.
-- `d.get(key, 0)` returns the default value if the key is missing; it does not insert the key.
-- `d[key] = d.get(key, 0) + 1` creates or updates the key through assignment.
-- `d.setdefault(key, 0)` inserts the default value if the key is missing, unlike `get()`.
-- `Counter` returns zero for missing keys, so `c[key] += 1` works without manual initialization.
+- `set("aab") == set("abb")`, but the strings are not anagrams.
+- `d.get(key, 0)` returns a default without inserting; `d.setdefault(key, 0)` inserts if missing.
+- `Counter` is a `dict` subclass; accessing a missing key with `c[key]` returns `0` without inserting it.
+- Equal lengths plus successful consumption of every character guarantee equal frequencies.
 
 ## Complexity
 
-Let `n` and `m` be the lengths of the strings and `a` be the alphabet size.
-
-- Time: `O(n + m)` on average for either approach (the manual approach rejects unequal lengths immediately)
-- Space: `O(a)` for frequency counts; `O(1)` for the fixed 26-letter alphabet
+- Time: `O(n + m)` on average; Space: `O(a)` for alphabet size `a`, or `O(1)` for 26 letters.
 
 ## Takeaway
 
-> Hash Map = Record an element and its associated information.
->
-> Use frequency counting when repeated occurrences matter. A Hash Set loses multiplicity information.
+> Use a Hash Map when multiplicity matters; a set loses frequency information.
 
 ---
 
@@ -244,68 +136,36 @@ Let `n` and `m` be the lengths of the strings and `a` be the alphabet size.
 
 ## Core Idea
 
-Use a **Hash Map** to store previously visited numbers and their indices.
-
-Instead of checking every pair, rewrite the equation:
-
-`nums[i] + nums[j] = target` → `nums[j] = target - nums[i]`
-
-For each number, compute its complement and check whether the complement has already been visited.
-
-```python
-complement = target - num
-
-if complement in visited:
-    return [visited[complement], i]
-
-visited[num] = i
-```
-
-- Key: number
-- Value: index of that number
-- Check for the complement before inserting the current number to avoid using the same index twice.
+Use a **Hash Map** from number to index. Search for `target - num` rather than enumerating all pairs.
 
 ## Recommended Pattern
 
 ```python
 class Solution:
     def twoSum(self, nums: list[int], target: int) -> list[int]:
-        visited = {}
+        seen = {}
 
         for i, num in enumerate(nums):
             complement = target - num
-
-            if complement in visited:
-                return [visited[complement], i]
-
-            visited[num] = i
+            if complement in seen:
+                return [seen[complement], i]
+            seen[num] = i
 ```
-
-For `nums = [3, 2, 4, 7]` and `target = 6`, the map stores `{3: 0, 2: 1}` before processing `4`. Its complement `2` is already present, so the answer is `[1, 2]`.
 
 ## Mistakes to Remember
 
-- The original nested-loop solution is correct, but takes `O(n^2)` time in the worst case.
-- `range(i + 1, n, 1)` can be simplified to `range(i + 1, n)` because the default step is 1.
-- `enumerate(nums)` yields `(index, value)` pairs, avoiding manual indexing.
-- Store the original indices, not just the numbers, because the problem asks for indices.
-- Always check the complement before inserting the current element. For `[3, 3]` and target `6`, inserting first can incorrectly return `[0, 0]`.
-- The problem guarantees exactly one valid answer, so no fallback return is required for valid input.
+- Check the complement BEFORE inserting the current element; otherwise `[3, 3]` with target `6` may return `[0, 0]`.
+- Store indices, not just values.
+- `enumerate(nums)` yields `(index, value)` pairs.
 
 ## Complexity
 
-Let `n` be the number of elements.
-
-| Approach | Time | Auxiliary Space |
-| --- | --- | --- |
-| Brute Force | `O(n^2)` | `O(1)` |
-| Hash Map | `O(n)` on average | `O(n)` |
+- Brute Force: `O(n^2)` time, `O(1)` space.
+- Hash Map: `O(n)` average time, `O(n)` space.
 
 ## Takeaway
 
-> Space-Time Tradeoff = Store previous information to avoid repeated searches.
->
-> When a nested loop searches for a specific complement, consider replacing the inner search with a Hash Map lookup.
+> Replace repeated searches with Hash Map lookups (space-time tradeoff).
 
 ---
 
@@ -313,28 +173,11 @@ Let `n` be the number of elements.
 
 ## Core Idea
 
-Use a **Hash Map with a Canonical Representation** to group strings without comparing every pair.
-
-Anagrams have the same sorted characters and the same character frequencies. Either representation can be used as a key.
-
-```text
-eat → aet → [eat, tea, ate]
-tea → aet
-ate → aet
-
-tan → ant → [tan, nat]
-nat → ant
-
-bat → abt → [bat]
-```
-
-- Key: a canonical representation of the string
-- Value: list of original strings belonging to that group
-- A canonical representation must be identical for anagrams and different for non-anagrams.
+Use a **Canonical Representation** as a Hash Map key: anagrams share the same sorted string or frequency tuple.
 
 ## Recommended Pattern
 
-**Approach 1: Hash Map + Sorting**
+**Sorting:**
 
 ```python
 from collections import defaultdict
@@ -342,21 +185,12 @@ from collections import defaultdict
 class Solution:
     def groupAnagrams(self, strs: list[str]) -> list[list[str]]:
         groups = defaultdict(list)
-
         for s in strs:
-            key = "".join(sorted(s))
-            groups[key].append(s)
-
+            groups["".join(sorted(s))].append(s)
         return list(groups.values())
 ```
 
-`sorted(s)` returns a sorted list of characters. `"".join(...)` converts it into a hashable string.
-
-`tuple(sorted(s))` is also a valid key, though it is not necessarily faster or more memory-efficient.
-
-**Approach 2: Hash Map + Character Counting (Optimal asymptotic time)**
-
-Because the input contains only 26 lowercase English letters, use a fixed-length frequency array instead of sorting.
+**Character Counting (Optimal asymptotic time):**
 
 ```python
 from collections import defaultdict
@@ -364,71 +198,39 @@ from collections import defaultdict
 class Solution:
     def groupAnagrams(self, strs: list[str]) -> list[list[str]]:
         groups = defaultdict(list)
-
         for s in strs:
             count = [0] * 26
-
-            for char in s:
-                count[ord(char) - ord('a')] += 1
-
-            key = tuple(count)
-            groups[key].append(s)
-
+            for c in s:
+                count[ord(c) - ord('a')] += 1
+            groups[tuple(count)].append(s)
         return list(groups.values())
 ```
 
-- `ord(char) - ord('a')` maps `a` through `z` to indices `0` through `25`, equivalent to `char - 'a'` in C++.
-- `tuple(count)` converts the frequency list to a hashable tuple of integers.
-- Anagrams always produce identical frequency tuples.
-
-**Approach 3: Counter + Frozenset**
-
-```python
-from collections import Counter, defaultdict
-
-class Solution:
-    def groupAnagrams(self, strs: list[str]) -> list[list[str]]:
-        groups = defaultdict(list)
-
-        for s in strs:
-            key = frozenset(Counter(s).items())
-            groups[key].append(s)
-
-        return list(groups.values())
-```
-
-`frozenset` is an immutable, hashable set when its elements are hashable. Unlike a tuple of unsorted items, it ignores the order of the character-frequency pairs. This approach also works for a non-fixed alphabet.
+For an arbitrary alphabet, another key is `frozenset(Counter(s).items())` (import `Counter`).
 
 ## Mistakes to Remember
 
-- The original `visited` + pairwise `Counter` comparison is logically correct, but can cause TLE because it performs quadratic comparisons and repeatedly counts characters.
-- Precomputing all counters removes repeated counting but does not eliminate the quadratic comparison step.
-- `sorted(s)` returns a list, not a string. Use `"".join(sorted(s))` or `tuple(sorted(s))` for a dictionary key.
-- Lists, dictionaries, sets and `Counter` objects are not hashable and cannot be dictionary keys.
-- A tuple is hashable only when all its elements are hashable.
-- Do not use `tuple(Counter(s).items())` directly: character insertion order may differ between anagrams. Use a `frozenset` or sort the items first.
-- `defaultdict(list)` automatically creates an empty list when a missing key is accessed using `groups[key]`.
-- `groups.values()` returns a view, not a list. Use `list(groups.values())` for the required return type.
-- Better asymptotic complexity does not guarantee a better LeetCode runtime. CPython's built-in sorting and string operations can be faster for short strings than a Python-level character-counting loop.
+- Pairwise comparisons cause quadratic work even if counters are precomputed.
+- `sorted(s)` returns a list; convert it to a string or tuple for a hashable key.
+- Lists, sets and dictionaries are unhashable; a tuple is hashable when its elements are hashable.
+- `defaultdict(list)` creates an empty list on missing-key subscript access.
+- `tuple(Counter(s).items())` is order-sensitive; `frozenset` is not.
+- `dict.values()` returns a view; convert it to a list when required.
+- Built-in sorting can outperform Python-level counting for short strings despite its worse asymptotic complexity.
 
 ## Complexity
 
-Let `n` be the number of strings, `k` the maximum string length, `L` the total number of characters and `g` the number of distinct anagram groups.
+Let `n` be the number of strings, `k` the maximum length, and `L` the total character count. Hashing costs are average-case; space excludes output.
 
-| Approach | Time (average hash operations) | Auxiliary Space (excluding output) |
+| Approach | Time | Space |
 | --- | --- | --- |
-| Pairwise Counter comparison | `O(n^2 * (k + 1))` | `O(n + k)` |
-| Hash Map + Sorting | `O(n + L log(k + 1))` | `O(g * (k + 1) + k)` |
-| Hash Map + Character Counting | `O(n + L)` | `O(26 * g + 26)` |
-| Counter + Frozenset | `O(n + L)` | `O(g * (min(k, 26) + 1) + min(k, 26))` for lowercase English letters |
-
-The counting approach is commonly written as `O(nk)` time for nonempty strings, or more precisely `O(n + L)`, which also accounts for empty strings. Its auxiliary space is `O(n)` in the worst case because the alphabet size is fixed. The returned groups contain `O(n)` string references; the input strings themselves are not copied.
+| Pairwise Counter | `O(n^2 * (k + 1))` | `O(n + k)` |
+| Sorting | `O(n + L log(k + 1))` | `O(n * (k + 1))` |
+| Counting (26 letters) | `O(n + L)` | `O(n)` |
 
 ## Takeaway
 
-> Canonical Representation = Transform equivalent objects into identical hashable keys.
->
-> Replace pairwise comparisons with Hash Map grouping whenever a suitable canonical key exists.
+> Group equivalent objects using identical hashable keys instead of pairwise comparisons.
 
 ---
 
@@ -436,25 +238,11 @@ The counting approach is commonly written as `O(nk)` time for nonempty strings, 
 
 ## Core Idea
 
-Use a **Counter** to compute frequencies, then maintain a **Min Heap of size k** containing the most frequent elements seen so far.
-
-Store each heap entry as `(frequency, number)` so the heap is ordered primarily by frequency.
-
-```python
-for num, freq in counts.items():
-    if len(heap) < k:
-        heapq.heappush(heap, (freq, num))
-    elif freq > heap[0][0]:
-        heapq.heapreplace(heap, (freq, num))
-```
-
-- The heap root is the least frequent element among the current candidates.
-- When a more frequent element arrives, replace the root.
-- A Min Heap is appropriate because the least frequent retained element is the one that should be removed.
+Count frequencies, then keep the best `k` candidates in a **Min Heap**, or group numbers by frequency using **Bucket Sort**.
 
 ## Recommended Pattern
 
-**Approach 1: Counter + Min Heap**
+**Min Heap (General Top K pattern):**
 
 ```python
 from collections import Counter
@@ -464,104 +252,269 @@ class Solution:
     def topKFrequent(self, nums: list[int], k: int) -> list[int]:
         counts = Counter(nums)
         heap = []
-
         for num, freq in counts.items():
             if len(heap) < k:
                 heapq.heappush(heap, (freq, num))
-            elif freq > heap[0][0]:
-                heapq.heapreplace(heap, (freq, num))
-
+            else:
+                heapq.heappushpop(heap, (freq, num))
         return [num for freq, num in heap]
 ```
 
-The replacement condition can also be simplified using `heappushpop()`:
-
-```python
-for num, freq in counts.items():
-    if len(heap) < k:
-        heapq.heappush(heap, (freq, num))
-    else:
-        heapq.heappushpop(heap, (freq, num))
-```
-
-`heappushpop()` keeps the larger entries and removes the smallest entry, so the heap never exceeds size `k` after the operation.
-
-**Approach 2: Counter + Bucket Sort (Optimal asymptotic time)**
-
-For an input of length `n`, no number can occur more than `n` times. Use the frequency directly as a bucket index.
+**Bucket Sort (Optimal asymptotic time):**
 
 ```python
 from collections import Counter
 
 class Solution:
     def topKFrequent(self, nums: list[int], k: int) -> list[int]:
-        counts = Counter(nums)
         buckets = [[] for _ in range(len(nums) + 1)]
-
-        for num, freq in counts.items():
+        for num, freq in Counter(nums).items():
             buckets[freq].append(num)
 
         result = []
-
         for freq in range(len(nums), 0, -1):
             for num in buckets[freq]:
                 result.append(num)
-
                 if len(result) == k:
                     return result
 ```
 
-For `nums = [1, 1, 1, 2, 2, 3]`, bucket 3 contains `[1]`, bucket 2 contains `[2]`, and bucket 1 contains `[3]`. Traverse from the highest frequency to the lowest until `k` numbers have been collected.
-
 ## Mistakes to Remember
 
-- Iterating directly over a `Counter` yields its keys (the original numbers), not their frequencies.
-- Storing only `num` in a heap orders entries by numerical value instead of frequency. Store `(freq, num)`.
-- Python compares tuples lexicographically: frequency first, then number if frequencies are equal.
-- `heap[0]` is the entire root tuple; `heap[0][0]` is its frequency and `heap[0][1]` is its number.
-- Do not compare a frequency to a number; compare `freq` with `heap[0][0]`.
-- Return the original numbers, not the `(frequency, number)` tuples.
-- `heapq` is a Min Heap by default; the underlying list is not fully sorted.
-- `heapreplace()` always removes the existing root and inserts the new entry. Only call it when the new entry should be retained.
-- `heappushpop()` removes the smallest of the new entry and the existing heap entries.
-- `buckets = [[] for _ in range(n + 1)]` creates independent lists. Do not use `[[]] * (n + 1)`, which makes all buckets reference the same list.
-- `counts.items()` returns a dynamic `dict_items` view of `(key, value)` tuples, not a list.
-
-```python
-c = Counter([1, 1, 1, 2, 2, 3])
-list(c.keys())          # [1, 2, 3]
-list(c.values())        # [3, 2, 1]
-list(c.items())         # [(1, 3), (2, 2), (3, 1)]
-
-for num, freq in c.items():
-    print(num, freq)    # Tuple unpacking
-```
-
-Useful heap operations (let `h` be the heap size):
-
-| Operation | Purpose | Time |
-| --- | --- | --- |
-| `heapq.heappush(heap, x)` | Insert an entry | `O(log(h + 1))` |
-| `heapq.heappop(heap)` | Remove and return the minimum | `O(log(h + 1))` |
-| `heapq.heapreplace(heap, x)` | Remove the root, then insert x | `O(log(h + 1))` |
-| `heapq.heappushpop(heap, x)` | Insert x, then remove the minimum | `O(log(h + 1))` worst case |
-| `heap[0]` | Access the minimum | `O(1)` |
-| `heapq.heapify(heap)` | Build a heap in place | `O(h)` |
+- Store `(freq, num)`, not just `num`; Python compares tuples lexicographically.
+- `heap[0][0]` is the minimum frequency; return numbers, not tuples.
+- `heapreplace()` always replaces the root; use it only when the new entry should be retained. `heappushpop()` removes the smallest among the old entries and the new entry.
+- `counts.items()` yields `(key, value)` tuples through a view; direct iteration yields keys.
+- A frequency cannot exceed `len(nums)`, so use `n + 1` buckets.
+- Initialize independent buckets with a comprehension, not `[[]] * (n + 1)`.
 
 ## Complexity
 
-Let `n` be the number of input elements, `m` the number of distinct elements and `k` the number of requested elements.
+Let `n` be the input length and `m` the number of distinct elements.
 
-| Approach | Time (average hash operations) | Auxiliary Space |
-| --- | --- | --- |
-| Counter + Sorting | `O(n + m log(m + 1))` | `O(m)` |
-| Counter + Min Heap | `O(n + m log(k + 1))` | `O(m + k)` |
-| Counter + Bucket Sort | `O(n)` | `O(n)` |
-
-Bucket Sort achieves linear time because every distinct element is inserted into one bucket and the total number of buckets is bounded by `n + 1`. The Min Heap approach can use less auxiliary space when the number of distinct elements is small relative to the input length.
+- Min Heap: `O(n + m log(k + 1))` average time, `O(m + k)` space.
+- Bucket Sort: `O(n)` average time, `O(n)` space.
 
 ## Takeaway
 
-> Top K = Maintain the best k candidates and efficiently remove the weakest candidate.
->
-> Use a size-k Min Heap for general Top K problems. When priorities are bounded integers, consider Bucket Sort to eliminate logarithmic heap operations.
+> Top K → keep the weakest retained candidate at the heap root. Bounded integer priorities → consider buckets.
+
+---
+
+# 125. Valid Palindrome
+
+## Core Idea
+
+Use **Two Pointers** to compare valid characters from both ends, ignoring case.
+
+## Recommended Pattern
+
+```python
+class Solution:
+    def isPalindrome(self, s: str) -> bool:
+        left, right = 0, len(s) - 1
+        while left < right:
+            if not s[left].isalnum():
+                left += 1
+                continue
+            if not s[right].isalnum():
+                right -= 1
+                continue
+            if s[left].lower() != s[right].lower():
+                return False
+            left += 1
+            right -= 1
+        return True
+```
+
+Alternative: `clean = [c.lower() for c in s if c.isalnum()]`, then `return clean == clean[::-1]`.
+
+## Mistakes to Remember
+
+- Checking only `'a' <= c <= 'z'` discards uppercase letters and digits.
+- `isalnum()` checks letters and numbers; `lower()` returns a new string.
+- `//` is floor division; `[::-1]` creates a reversed copy.
+- Recheck pointer boundaries after skipping invalid characters.
+
+## Complexity
+
+- Two Pointers: `O(n)` time, `O(1)` space.
+- Filtering + Slicing: `O(n)` time, `O(n)` space.
+
+## Takeaway
+
+> Filter on the fly with pointers rather than allocating a new sequence.
+
+---
+
+# 167. Two Sum II - Input Array Is Sorted
+
+## Core Idea
+
+**Two Pointers:** if the sum is too small, discard the left element; if too large, discard the right element. Sorted order guarantees these eliminations are safe.
+
+## Recommended Pattern
+
+```python
+class Solution:
+    def twoSum(self, numbers: list[int], target: int) -> list[int]:
+        left, right = 0, len(numbers) - 1
+        while left < right:
+            total = numbers[left] + numbers[right]
+            if total == target:
+                return [left + 1, right + 1]
+            elif total < target:
+                left += 1
+            else:
+                right -= 1
+```
+
+## Mistakes to Remember
+
+- Hash Map is accepted by some tests but violates the constant auxiliary space requirement.
+- Return 1-based indices; do not reuse the same element (`left < right`).
+- In the Hash Map approach, `min()` and `max()` are unnecessary because previous indices are smaller.
+- Python uses `False`, not `false`; a boolean is not a valid answer type here.
+
+## Complexity
+
+- Hash Map: `O(n)` average time, `O(n)` space.
+- Two Pointers: `O(n)` time, `O(1)` space.
+
+## Takeaway
+
+> Unsorted pair search → Hash Map. Sorted pair search → Two Pointers.
+
+---
+
+# 238. Product of Array Except Self
+
+## Core Idea
+
+**Prefix & Suffix Products:** `result[i] = prefix[i] * suffix[i]`, excluding `nums[i]` from both products. Store prefixes in the output and maintain a rolling suffix.
+
+```text
+nums   = [ 1,  2, 3, 4]
+prefix = [ 1,  1, 2, 6]
+suffix = [24, 12, 4, 1]
+result = [24, 12, 8, 6]
+```
+
+## Recommended Pattern
+
+```python
+class Solution:
+    def productExceptSelf(self, nums: list[int]) -> list[int]:
+        n = len(nums)
+        result = [1] * n
+        for i in range(1, n):
+            result[i] = result[i - 1] * nums[i - 1]
+
+        suffix = 1
+        for i in range(n - 1, -1, -1):
+            result[i] *= suffix
+            suffix *= nums[i]
+        return result
+```
+
+## Mistakes to Remember
+
+- Use `1` as the empty product; no division is allowed.
+- `range(n - 1, -1, -1)` includes index `0` because the stop value is exclusive.
+- Loop invariant: before each reverse iteration, `suffix` contains only elements strictly to the right of `i`. Update `result[i]` BEFORE `suffix`.
+- Multiplication handles zeros and negative numbers without special cases.
+
+## Complexity
+
+- Two auxiliary arrays: `O(n)` time, `O(n)` space.
+- Output array + rolling suffix: `O(n)` time, `O(1)` auxiliary space (excluding output).
+
+## Takeaway
+
+> Reuse cumulative computations and replace unnecessary arrays with rolling variables.
+
+---
+
+# 36. Valid Sudoku
+
+## Core Idea
+
+Use **Hash Sets** for each row, column and box. Flatten box coordinates with `(i // 3) * 3 + j // 3`.
+
+## Recommended Pattern
+
+```python
+class Solution:
+    def isValidSudoku(self, board: list[list[str]]) -> bool:
+        rows = [set() for _ in range(9)]
+        cols = [set() for _ in range(9)]
+        boxes = [set() for _ in range(9)]
+        for i in range(9):
+            for j in range(9):
+                cur = board[i][j]
+                if cur == ".":
+                    continue
+                b = (i // 3) * 3 + j // 3
+                if cur in rows[i] or cur in cols[j] or cur in boxes[b]:
+                    return False
+                rows[i].add(cur)
+                cols[j].add(cur)
+                boxes[b].add(cur)
+        return True
+```
+
+## Mistakes to Remember
+
+- `[set()] * 9` shares one mutable set; use a comprehension for independent sets.
+- Skip empty cells; validity does not imply solvability.
+- A single set can also store tagged tuples: `("row", i, cur)`, `("col", j, cur)`, `("box", b, cur)`.
+- Bitmask alternative: `mask = 1 << (int(cur) - 1)`, test with `x & mask`, insert with `x |= mask`.
+
+## Complexity
+
+- Generalized `n x n` board: `O(n^2)` average time, `O(n^2)` space.
+- Fixed 9x9 board: `O(1)` time and space.
+
+## Takeaway
+
+> Track independent constraints separately; never multiply a list of mutable objects to initialize independent containers.
+
+---
+
+# 128. Longest Consecutive Sequence
+
+## Core Idea
+
+Use a **Hash Set** and search only from numbers whose predecessor is absent. Each consecutive sequence is explored exactly once.
+
+## Recommended Pattern
+
+```python
+class Solution:
+    def longestConsecutive(self, nums: list[int]) -> int:
+        seen = set(nums)
+        result = 0
+        for num in seen:
+            if num - 1 not in seen:
+                length = 1
+                while num + length in seen:
+                    length += 1
+                result = max(result, length)
+        return result
+```
+
+## Mistakes to Remember
+
+- Set iteration is not sorted; `num + 1 in seen` does not imply the next iteration visits `num + 1`.
+- Keep `num` fixed and increase `length` to search explicitly in numerical order.
+- Initialize `result = 0` for empty input.
+- Iterate over the set to avoid duplicate starting points; searching from every element can take quadratic time.
+
+## Complexity
+
+- Time: `O(n)` on average; Space: `O(n)`.
+- **Aggregate Analysis:** for `m` distinct numbers in `g` sequences, the inner loops perform `m - g` successful checks and `g` failed checks, for `m` total. The nested loops are linear overall.
+
+## Takeaway
+
+> Identify unique starting points to avoid repeated searches. Analyze total loop work, not just nesting depth.
