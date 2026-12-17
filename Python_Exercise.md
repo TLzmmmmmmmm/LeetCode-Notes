@@ -518,3 +518,63 @@ class Solution:
 ## Takeaway
 
 > Identify unique starting points to avoid repeated searches. Analyze total loop work, not just nesting depth.
+
+---
+
+### 392. Is Subsequence
+#### Core Idea
+**Two Pointers:** advance the pointer in `s` only when characters match, and always advance the pointer in `t`.
+#### Recommended Pattern
+```python
+class Solution:
+    def isSubsequence(self, s: str, t: str) -> bool:
+        i = j = 0
+        while i < len(s) and j < len(t):
+            if s[i] == t[j]:
+                i += 1
+            j += 1
+        return i == len(s)
+```
+Pythonic alternative: `it = iter(t)`, then `return all(ch in it for ch in s)`.
+#### Mistakes to Remember
+- Python `if` statements require a colon `:` (e.g., `if not s: return True`), unlike C/C++/Java; parentheses around conditions are unnecessary.
+- Handle empty `s` cleanly—either guard with `if not s: return True` before indexing `s[index]`, or use a `while i < len(s) and j < len(t)` loop so empty strings never trigger `IndexError`.
+- Iterate over a string directly (`for ch in t`) when the index is not needed.
+- Follow-up (many `s` queries against a fixed `t`): preprocess `t` into a map of `{char: sorted indices}` and use binary search (`bisect_right`) for `O(|s| log |t|)` per query.
+#### Complexity
+- Time: `O(|t|)` (at most `|t|` steps); Space: `O(1)`.
+#### Takeaway
+Advance the target pointer greedily on matches; let loop bounds absorb empty-string edge cases.
+
+---
+
+### 20. Valid Parentheses
+#### Core Idea
+**Stack + Hash Map:** push opening brackets onto a stack; on each closing bracket, verify the stack is non-empty and its top matches the expected opening bracket.
+#### Recommended Pattern
+```python
+class Solution:
+    def isValid(self, s: str) -> bool:
+        stack = []
+        pairs = {")": "(", "]": "[", "}": "{"}
+
+        for ch in s:
+            if ch in pairs:
+                if not stack or stack[-1] != pairs[ch]:
+                    return False
+                stack.pop()
+            else:
+                stack.append(ch)
+
+        return not stack
+```
+#### Mistakes to Remember
+- Do not name the stack `s`—it shadows the input parameter `s: str`, causing `for ch in s:` to iterate over an empty list and always return `True`.
+- Always check `if not stack` before accessing `stack[-1]` or calling `stack.pop()`; otherwise inputs starting with a closing bracket (e.g., `"]"`) raise `IndexError`.
+- Return `not stack` at the end, not `True`, to catch unclosed opening brackets (e.g., `"(("`).
+- Python uses a regular `list` as a stack: `append()` to push, `pop()` to pop, `stack[-1]` to peek, and `not stack` to check if empty.
+- Mapping closing brackets to opening brackets in a dictionary replaces verbose `if/or` chains.
+#### Complexity
+- Time: `O(n)`; Space: `O(n)`.
+#### Takeaway
+Matching nested structures in reverse order (LIFO) is the classic signature of a Stack; always guard empty-stack pops and leftover elements.
