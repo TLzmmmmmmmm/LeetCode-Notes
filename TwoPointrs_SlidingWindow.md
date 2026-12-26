@@ -186,3 +186,175 @@ class Solution:
 - Time: `O(n)`; Space: `O(min(n, sigma))`, where `sigma` is the character set size.
 #### Takeaway
 Expand `right`, restore the window invariant by advancing `left`, and update the answer—never let `left` move backward.
+
+---
+
+### 26. Remove Duplicates from Sorted Array
+#### Core Idea
+**Fast & Slow Pointers:** because the array is sorted, all duplicates are adjacent. Compare each new element `nums[fast]` with the last kept unique element `nums[slow - 1]` and overwrite in-place.
+#### Recommended Pattern
+```python
+class Solution:
+    def removeDuplicates(self, nums: list[int]) -> int:
+        if not nums:
+            return 0
+
+        slow = 1
+        for fast in range(1, len(nums)):
+            if nums[fast] != nums[slow - 1]:
+                nums[slow] = nums[fast]
+                slow += 1
+
+        return slow
+```
+#### Mistakes to Remember
+- Using a `set` to track seen elements costs `O(n)` extra space and ignores the **sorted** property.
+- Loop invariant: `nums[:slow]` holds all unique elements found so far; `nums[slow - 1]` is the latest one.
+- Use `range(1, len(nums))` instead of slicing `nums[1:]` to avoid creating an `O(n)` copy.
+- Avoid `if cond: continue` followed by `else:`; invert the condition for flatter code.
+#### Complexity
+- Time: `O(n)`; Space: `O(1)`.
+#### Takeaway
+Sorted array → duplicates are neighbors; compare `nums[fast]` with `nums[slow - 1]` instead of using a Hash Set.
+
+---
+
+### 643. Maximum Average Subarray I
+#### Core Idea
+**Fixed-Length Sliding Window:** compute the sum of the first `k` elements, then slide right one step at a time—adding `nums[right]` and subtracting `nums[right - k]`.
+#### Recommended Pattern
+```python
+class Solution:
+    def findMaxAverage(self, nums: list[int], k: int) -> float:
+        cur = sum(nums[i] for i in range(k))
+        max_sum = cur
+
+        for right in range(k, len(nums)):
+            cur += nums[right] - nums[right - k]
+            if cur > max_sum:
+                max_sum = cur
+
+        return max_sum / k
+```
+#### Mistakes to Remember
+- Always **update `cur`** inside the loop (`cur += nums[right] - nums[left]`) before updating `max_sum`; computing the expression only inside `max(...)` leaves `cur` stuck at the first window's sum.
+- `sum(nums[:k])` slices the list and uses `O(k)` extra space; use a loop or generator expression for strict `O(1)` space.
+- Divide by `k` once at the end to return a `float` and avoid repeated floating-point division inside the loop.
+- No separate `if len(nums) == 1` guard is needed when `1 <= k <= len(nums)` (returning `nums[0]` directly also returns `int` instead of `float`).
+#### Complexity
+- Time: `O(n)`; Space: `O(1)`.
+#### Takeaway
+For fixed-size windows, drop `left` and use `right - k` as the outgoing index; always persist the updated window state.
+
+---
+
+### 209. Minimum Size Subarray Sum
+#### Core Idea
+**Variable-Length Sliding Window (Shortest):** expand `right` to grow `cur`; while `cur >= target`, record the minimum length and shrink `left`.
+#### Recommended Pattern
+```python
+class Solution:
+    def minSubArrayLen(self, target: int, nums: list[int]) -> int:
+        left = 0
+        cur = 0
+        min_len = len(nums) + 1
+
+        for right, num in enumerate(nums):
+            cur += num
+            while cur >= target:
+                min_len = min(min_len, right - left + 1)
+                cur -= nums[left]
+                left += 1
+
+        return 0 if min_len == len(nums) + 1 else min_len
+```
+#### Mistakes to Remember
+- Always **subtract before incrementing** (`cur -= nums[left]`, then `left += 1`); incrementing first removes the wrong element.
+- Using `while right < len(nums) - 1` exits before processing/shrinking when `right` lands on the last element (e.g., `target = 4, nums = [1, 4]` returns `0` instead of `1`).
+- Contrast with **LC 3 (longest)**: for *shortest*, update `min_len` **inside** the `while` loop while the window is valid; for *longest*, update `max_len` **after** the `while` loop once the window is valid again.
+- **Why Sliding Window works here:** all numbers are strictly positive (`nums[i] >= 1`), guaranteeing monotonicity. Negative numbers break this (requires prefix sum + monotonic deque, LC 862).
+#### Complexity
+- Time: `O(n)` (each element enters and leaves the window at most once); Space: `O(1)`.
+#### Takeaway
+Expand with `for right`, shrink with `while valid`, update `min_len` inside the `while`, and always remove `nums[left]` before advancing `left`.
+
+---
+
+### 567. Permutation in String
+#### Core Idea
+**Fixed-Length Sliding Window + Frequency Counting:** a permutation of `s1` is an anagram of length `k = len(s1)`. Slide a window of size `k` across `s2` and compare character frequencies.
+#### Recommended Pattern
+```python
+class Solution:
+    def checkInclusion(self, s1: str, s2: str) -> bool:
+        k, n = len(s1), len(s2)
+        if k > n:
+            return False
+
+        count1 = [0] * 26
+        count2 = [0] * 26
+
+        for i in range(k):
+            count1[ord(s1[i]) - ord("a")] += 1
+            count2[ord(s2[i]) - ord("a")] += 1
+
+        if count1 == count2:
+            return True
+
+        for right in range(k, n):
+            count2[ord(s2[right]) - ord("a")] += 1
+            count2[ord(s2[right - k]) - ord("a")] -= 1
+            if count1 == count2:
+                return True
+
+        return False
+```
+#### Mistakes to Remember
+- Only resetting the window on characters not in `s1` fails when a valid character appears too many times (e.g., `s1 = "ab", s2 = "aab"` grows to `{'a': 2, 'b': 1}` and returns `False`). You must evict `s2[right - k]` once `right >= k`.
+- Guard with `if len(s1) > len(s2): return False` up front.
+- If using a plain `dict` instead of a 26-element list or `Counter`, delete keys whose count reaches `0` before comparing with `==`.
+- Optional optimization: track a `matches` counter (0–26) to avoid even the `O(26)` list comparison each step.
+#### Complexity
+- Time: `O(n)` (since comparing length-26 arrays is `O(1)`); Space: `O(1)`.
+#### Takeaway
+"Permutation in substring" = fixed-size `len(s1)` sliding window + frequency array match.
+
+---
+
+### 424. Longest Repeating Character Replacement
+#### Core Idea
+**Variable-Length Sliding Window + Frequency Array:** a window is valid if `window_len - max_freq <= k`. Track the historical `max_freq` seen while expanding `right`—no need to decrement it when shrinking `left`, because only a strictly larger `max_freq` can yield a longer valid window.
+#### Recommended Pattern
+**Standard `while` Template:**
+```python
+class Solution:
+    def characterReplacement(self, s: str, k: int) -> int:
+        count = [0] * 26
+        max_freq = 0
+        left = 0
+        result = 0
+
+        for right, ch in enumerate(s):
+            idx = ord(ch) - ord("A")
+            count[idx] += 1
+            if count[idx] > max_freq:
+                max_freq = count[idx]
+
+            while right - left + 1 - max_freq > k:
+                count[ord(s[left]) - ord("A")] -= 1
+                left += 1
+
+            result = max(result, right - left + 1)
+
+        return result
+```
+*(Note: replacing `while` with `if` also works because `right - left + 1 - max_freq` can exceed `k` by at most 1 per step; the window simply slides at its maximum valid size, ending with `len(s) - left`.)*
+#### Mistakes to Remember
+- Watch the inequality direction: valid means `max_freq + k >= right - left + 1` (i.e., `right - left + 1 - max_freq <= k`), **not** `<=` when reversed. Writing it in physical form (`replacements_needed <= k`) prevents sign flips.
+- Avoid using a Heap here: Python's `heapq` does not support efficient arbitrary updates/deletions without lazy deletion, whereas a 26-element array for `'A'`–`'Z'` is `O(1)` space and much simpler.
+- Use `ord(ch) - ord("A")` for uppercase letters (not `"a"`).
+- `len(heap)` would count distinct characters, not the total window length (`right - left + 1`).
+#### Complexity
+- Time: `O(n)`; Space: `O(1)`.
+#### Takeaway
+When searching for the **longest** valid window, `max_freq` only ever needs to increase—stale `max_freq` values never inflate the final answer.
