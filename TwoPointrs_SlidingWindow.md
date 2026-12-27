@@ -358,3 +358,192 @@ class Solution:
 - Time: `O(n)`; Space: `O(1)`.
 #### Takeaway
 When searching for the **longest** valid window, `max_freq` only ever needs to increase—stale `max_freq` values never inflate the final answer.
+
+---
+
+### 27. Remove Element
+#### Core Idea
+**Fast & Slow Pointers:** overwrite valid elements (`num != val`) to the front in-place using a write pointer `left`. Since elements beyond `left` do not matter, no swaps or extra space are needed.
+#### Recommended Pattern
+**Overwrite (Standard):**
+```python
+class Solution:
+    def removeElement(self, nums: list[int], val: int) -> int:
+        left = 0
+        for num in nums:
+            if num != val:
+                nums[left] = num
+                left += 1
+        return left
+```
+**Opposite-Direction Swap (Minimizes writes when `val` is rare):**
+```python
+class Solution:
+    def removeElement(self, nums: list[int], val: int) -> int:
+        left, right = 0, len(nums) - 1
+        while left <= right:
+            if nums[left] == val:
+                nums[left] = nums[right]
+                right -= 1
+            else:
+                left += 1
+        return left
+```
+#### Mistakes to Remember
+- Watch variable names: indexing `num[left]` instead of `nums[left]` raises `TypeError` when `num` is an element from `enumerate`.
+- Return `left`, **not** `left + 1` — `left` starts at `0` and increments once per kept element, so it already equals the count of valid elements (and handles `nums = []` correctly).
+- No swap (`temp`) is needed here because trailing values are ignored; when swapping is needed, use `a, b = b, a`.
+- In the opposite-direction version, do **not** increment `left` after replacing `nums[left]` with `nums[right]`, because the swapped-in value may also equal `val`.
+#### Complexity
+- Time: `O(n)`; Space: `O(1)`.
+#### Takeaway
+When trailing elements do not matter, overwrite at `left` instead of swapping; `left` itself is the new length.
+
+---
+
+### 977. Squares of a Sorted Array
+#### Core Idea
+**Opposite-Direction Two Pointers:** squaring a sorted array with negatives produces a U-shaped sequence where the largest square is always at one of the two ends. Compare `nums[left]^2` and `nums[right]^2` and fill the result array from back to front.
+#### Recommended Pattern
+```python
+class Solution:
+    def sortedSquares(self, nums: list[int]) -> list[int]:
+        n = len(nums)
+        result = [0] * n
+        left, right = 0, n - 1
+
+        for pos in range(n - 1, -1, -1):
+            left_sq = nums[left] * nums[left]
+            right_sq = nums[right] * nums[right]
+            if left_sq > right_sq:
+                result[pos] = left_sq
+                left += 1
+            else:
+                result[pos] = right_sq
+                right -= 1
+
+        return result
+```
+#### Mistakes to Remember
+- Squaring in-place and calling `nums.sort()` is `O(n log n)` and ignores the **sorted** property (plus modifies the input).
+- If using a `while` loop, use `left <= right` (not `<`) so the middle element is not skipped; `for pos in range(n - 1, -1, -1)` avoids this edge case automatically.
+- Pre-allocating `[0] * n` avoids appending and reversing at the end.
+#### Complexity
+- Time: `O(n)`; Space: `O(1)` auxiliary space (`O(n)` including the output array).
+#### Takeaway
+Sorted array with largest values at both ends → converge inward with two pointers and write results from the back.
+
+---
+
+### 438. Find All Anagrams in a String
+#### Core Idea
+**Fixed-Length Sliding Window + Frequency Counting:** sister problem to LC 567. Maintain a window of length `k = len(p)` over `s` using two 26-element frequency arrays and collect every starting index where the counts match.
+#### Recommended Pattern
+```python
+class Solution:
+    def findAnagrams(self, s: str, p: str) -> list[int]:
+        n, k = len(s), len(p)
+        if n < k:
+            return []
+
+        s_count = [0] * 26
+        p_count = [0] * 26
+        result = []
+
+        for i in range(k):
+            s_count[ord(s[i]) - ord("a")] += 1
+            p_count[ord(p[i]) - ord("a")] += 1
+
+        if s_count == p_count:
+            result.append(0)
+
+        for left in range(1, n - k + 1):
+            s_count[ord(s[left + k - 1]) - ord("a")] += 1
+            s_count[ord(s[left - 1]) - ord("a")] -= 1
+            if s_count == p_count:
+                result.append(left)
+
+        return result
+```
+#### Mistakes to Remember
+- Guard with `if len(s) < len(p): return []` up front.
+- Cache `n, k = len(s), len(p)` and use descriptive names (`s_count`, `p_count`, `left`) for readability.
+- Iterating by `left` (`range(1, n - k + 1)`) lets you append `left` directly; iterating by `right` (`range(k, n)`) appends `right - k + 1`.
+- Optional optimization: track a `matches` counter (0–26) to avoid comparing the full length-26 arrays on every step.
+#### Complexity
+- Time: `O(n)` (comparing length-26 arrays is `O(1)`); Space: `O(1)` auxiliary space (excluding output).
+#### Takeaway
+Fixed-size window + 26-letter frequency array: add incoming char, remove outgoing char, compare, and record the start index.
+
+---
+
+### 1004. Max Consecutive Ones III
+#### Core Idea
+**Variable-Length Sliding Window (Longest):** equivalent to finding the longest subarray containing at most `k` zeros. Expand `right`, always adding `nums[right]` to the window first; while `zeros > k`, shrink `left`; then update `max_len`.
+#### Recommended Pattern
+**Standard `while` Template:**
+```python
+class Solution:
+    def longestOnes(self, nums: list[int], k: int) -> int:
+        zeros = 0
+        left = 0
+        max_len = 0
+
+        for right, num in enumerate(nums):
+            if num == 0:
+                zeros += 1
+
+            while zeros > k:
+                if nums[left] == 0:
+                    zeros -= 1
+                left += 1
+
+            max_len = max(max_len, right - left + 1)
+
+        return max_len
+```
+*(Note: replacing `while` with `if` also works to slide the window at its maximum valid size, returning `len(nums) - left` at the end—just like LC 424.)*
+#### Mistakes to Remember
+- **Always add `nums[right]` first** before deciding to shrink `left`. Using `if/elif/else` to evict `nums[left]` without adding the incoming `0` desyncs the counter (e.g., `nums = [1, 1, 0, 1, 1], k = 0` returns `3` instead of `2`).
+- Only one integer `zeros` is needed (no `count = [0, 0]` array), and window length is always `right - left + 1`.
+#### Complexity
+- Time: `O(n)`; Space: `O(1)`.
+#### Takeaway
+In every sliding window step: unconditionally admit `right`, restore validity by moving `left`, then update the answer.
+
+---
+
+### 75. Sort Colors
+#### Core Idea
+**Three Pointers (Dutch National Flag):** partition the array into four regions in a single pass using `low` (next slot for `0`), `mid` (current element), and `high` (next slot for `2`).
+- `[0, low - 1]` → all `0`s
+- `[low, mid - 1]` → all `1`s
+- `[mid, high]` → unexplored
+- `[high + 1, n - 1]` → all `2`s
+#### Recommended Pattern
+```python
+class Solution:
+    def sortColors(self, nums: list[int]) -> None:
+        low = mid = 0
+        high = len(nums) - 1
+
+        while mid <= high:
+            if nums[mid] == 0:
+                nums[low], nums[mid] = nums[mid], nums[low]
+                low += 1
+                mid += 1
+            elif nums[mid] == 1:
+                mid += 1
+            else:
+                nums[high], nums[mid] = nums[mid], nums[high]
+                high -= 1
+```
+#### Mistakes to Remember
+- Use **`elif`**, not a second independent `if`, for `nums[mid] == 1`. After handling `0` and incrementing `mid`, falling through to a second `if` can raise `IndexError` (e.g., `[0]`) or misclassify a following `0` into the `else` branch (e.g., `[0, 0, 2, 1]`).
+- When swapping with `low` (`0`), advance **both** `low` and `mid` (the swapped-in value is already inspected). When swapping with `high` (`2`), decrement **only** `high` (the swapped-in value is unexplored).
+- Loop condition must be `mid <= high` so the element at `mid == high` is still inspected.
+- Drop C/Java parentheses in `while mid <= high:`.
+#### Complexity
+- Time: `O(n)` (single pass); Space: `O(1)`.
+#### Takeaway
+When an array has only 3 distinct values, use the Dutch National Flag three-pointer partition for a one-pass, `O(1)`-space sort.
