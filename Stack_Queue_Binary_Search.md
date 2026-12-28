@@ -1,5 +1,3 @@
----
-
 ### 232. Implement Queue using Stacks
 #### Core Idea
 **Two Stacks (Lazy Transfer):** separate responsibilities into `in_stack` (for `push`) and `out_stack` (for `pop`/`peek`). Only pour all elements from `in_stack` into `out_stack` when `out_stack` is empty, reversing the order into FIFO.
