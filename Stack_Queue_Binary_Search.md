@@ -375,3 +375,237 @@ class Solution:
 - Time: `O(log n)`; Space: `O(1)`.
 #### Takeaway
 At each step, only make range decisions on the **guaranteed sorted half**; keep `<=` when checking `nums[low] <= nums[mid]`.
+
+---
+
+### 69. Sqrt(x)
+
+**Mastery:** B
+**Last Attempt:** 2026-12-30
+**Next Review:** 2027-01-04
+
+#### Core Idea
+**Binary Search on Answer (Maximum Valid):** search the value range `[0, x]` instead of array indices to find the largest integer `mid` satisfying `mid * mid <= x`.
+
+#### Recommended Pattern
+```python
+class Solution:
+    def mySqrt(self, x: int) -> int:
+        low, high = 0, x
+        ans = 0
+
+        while low <= high:
+            mid = (low + high) // 2
+            sq = mid * mid
+            if sq == x:
+                return mid
+            elif sq < x:
+                ans = mid
+                low = mid + 1
+            else:
+                high = mid - 1
+
+        return ans
+```
+
+#### Mistakes to Remember
+- Linear scanning from `1` works but runs in `O(sqrt(x))`; binary search reduces it to `O(log x)`.
+- Cache `sq = mid * mid` to avoid multiplying twice per iteration.
+- Python integers do not overflow, so `mid * mid` is safe (in C++/Java, use `long` or `mid <= x // mid`).
+- Keeping an explicit `ans` variable handles `x = 0` and `x = 1` cleanly without edge-case bugs.
+
+#### Complexity
+- Time: `O(log x)`; Space: `O(1)`.
+
+#### Takeaway
+Binary search applies to any monotonic value range, not just sorted arrays.
+
+---
+
+### 875. Koko Eating Bananas
+
+**Mastery:** C
+**Last Attempt:** 2026-12-30
+**Next Review:** 2027-01-01
+
+#### Core Idea
+**Binary Search on Answer (Minimum Feasible):** eating speed `k` lies in `[1, max(piles)]`. As `k` increases, total hours monotonically decrease; find the smallest `k` whose required hours are `<= h`.
+
+#### Recommended Pattern
+```python
+class Solution:
+    def minEatingSpeed(self, piles: list[int], h: int) -> int:
+        high = max(piles)
+        if len(piles) == h:
+            return high
+
+        low = 1
+        while low < high:
+            k = (low + high) // 2
+            hours = sum((pile + k - 1) // k for pile in piles)
+            if hours <= h:
+                high = k
+            else:
+                low = k + 1
+
+        return low
+```
+
+#### Mistakes to Remember
+- Compute ceiling division **per pile**, not on `sum(piles)` (e.g., `piles = [3, 3], h = 3` at `k = 2` takes `4` hours, not `ceil(6 / 2) = 3`).
+- Prefer integer ceiling `(pile + k - 1) // k` over `math.ceil(pile / k)` to avoid floating-point overhead/precision issues.
+- Update `low = k + 1`, not `low = low + 1`, to discard the entire infeasible left half.
+- With `while low < high:`, return `low` (or `high`, since they converge to the same value), **not** `k`.
+
+#### Complexity
+- Time: `O(n log M)` where `n = len(piles)` and `M = max(piles)`; Space: `O(1)`.
+
+#### Takeaway
+For "minimize the maximum / smallest feasible value" problems, pair `while low < high:` with `high = mid` on success and `low = mid + 1` on failure.
+
+---
+
+### 1011. Capacity To Ship Packages Within D Days
+
+**Mastery:** C
+**Last Attempt:** 2026-12-30
+**Next Review:** 2027-01-01
+
+#### Core Idea
+**Binary Search on Answer + Greedy Feasibility Check:** ship capacity lies in `[max(weights), sum(weights)]`. For a candidate `capacity`, greedily pack packages in their **original order** and count the days needed; shrink left when `days_needed <= days`.
+
+#### Recommended Pattern
+```python
+class Solution:
+    def shipWithinDays(self, weights: list[int], days: int) -> int:
+        low, high = max(weights), sum(weights)
+
+        while low < high:
+            capacity = (low + high) // 2
+            d = 1
+            cur = 0
+            for w in weights:
+                if cur + w > capacity:
+                    d += 1
+                    cur = w
+                else:
+                    cur += w
+
+            if d <= days:
+                high = capacity
+            else:
+                low = capacity + 1
+
+        return low
+```
+
+#### Mistakes to Remember
+- **Do not sort `weights`:** packages must be shipped in conveyor-belt order (unlike LC 881).
+- Lower bound is `max(weights)` (must fit the heaviest package), not `1`; upper bound is `sum(weights)` (ship everything in 1 day).
+- Watch operator precedence: `a + b - 1 // days` divides `1` first without parentheses.
+- Use `cur + w <= capacity` (or check `cur + w > capacity` first) so a full ship does not trigger an extra day.
+
+#### Complexity
+- Time: `O(n log S)` where `S = sum(weights) - max(weights)`; Space: `O(1)`.
+
+#### Takeaway
+Confirm whether order is fixed before reaching for sorting; in greedy loading, initialize `days = 1` and only split when the next item strictly exceeds capacity.
+
+---
+
+### 162. Find Peak Element
+
+**Mastery:** C
+**Last Attempt:** 2026-12-30
+**Next Review:** 2027-01-02
+
+#### Core Idea
+**Binary Search on Local Slope:** because adjacent elements are distinct and boundaries act as `-inf`, moving uphill always guarantees reaching a peak. Compare `nums[mid]` with `nums[mid + 1]` and discard the half that need not contain a peak.
+
+#### Recommended Pattern
+```python
+class Solution:
+    def findPeakElement(self, nums: list[int]) -> int:
+        low, high = 0, len(nums) - 1
+
+        while low < high:
+            mid = (low + high) // 2
+            if nums[mid] < nums[mid + 1]:
+                low = mid + 1
+            else:
+                high = mid
+
+        return low
+```
+
+#### Mistakes to Remember
+- With `while low < high:` and floor division, `mid < high` always holds, so `nums[mid + 1]` never goes out of bounds.
+- When `nums[mid] > nums[mid + 1]`, `mid` itself may be the peak, so keep it via `high = mid`.
+- Return the **index**, not the element value.
+- Edge cases (`len == 1`, `len == 2`, peak at either end) are automatically handled without explicit guards.
+
+#### Complexity
+- Time: `O(log n)`; Space: `O(1)`.
+
+#### Takeaway
+Binary search does not strictly require global sortedness—only a condition that reliably eliminates one half of the search space.
+
+---
+
+### 981. Time Based Key-Value Store
+
+**Mastery:** C
+**Last Attempt:** 2026-12-30
+**Next Review:** 2027-01-01
+
+#### Core Idea
+**Hash Map + Binary Search (Right Boundary):** store a list of `(timestamp, value)` pairs per key. Since `set` is called with strictly increasing timestamps, each list is already sorted; `get` binary-searches for the largest timestamp `<= target`.
+
+#### Recommended Pattern
+```python
+from collections import defaultdict
+
+
+class TimeMap:
+
+    def __init__(self):
+        self.store = defaultdict(list)
+
+    def set(self, key: str, value: str, timestamp: int) -> None:
+        self.store[key].append((timestamp, value))
+
+    def get(self, key: str, timestamp: int) -> str:
+        if key not in self.store:
+            return ""
+
+        records = self.store[key]
+        low, high = 0, len(records) - 1
+        ans = ""
+
+        while low <= high:
+            mid = (low + high) // 2
+            ts, val = records[mid]
+            if ts == timestamp:
+                return val
+            elif ts < timestamp:
+                ans = val
+                low = mid + 1
+            else:
+                high = mid - 1
+
+        return ans
+```
+
+#### Mistakes to Remember
+- Double-check `if/else` branch logic when initializing vs. appending dictionary lists (`defaultdict(list)` removes this boilerplate).
+- Index lists with brackets `records[mid]`, not dot notation `records.mid`, and avoid repeating `self.store[key]` inside the loop.
+- Use `while low <= high:` with `ans = ""` for right-boundary queries; mixing floor-divided `mid` with `low = mid` causes an infinite loop on 2-element ranges.
+- Initializing `ans = ""` automatically handles queries where all stored timestamps are greater than `timestamp`.
+- Prefer `if key not in self.store:` over `if not key in self.store.keys():`.
+
+#### Complexity
+- `set`: `O(1)` amortized time; `get`: `O(log n)` time per key.
+- Space: `O(M)` total stored entries across all keys.
+
+#### Takeaway
+Strictly increasing timestamps give sorted order for free—pair a Hash Map with right-boundary binary search for fast historical lookups.
