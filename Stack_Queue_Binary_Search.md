@@ -202,3 +202,176 @@ class Solution:
 - Time: `O(n + M)`; Space: `O(n + M)`, where `n` is the input length and `M` is the decoded output length.
 #### Takeaway
 For nested structures, treat `[` as saving the current frame to a stack and `]` as popping and merging the inner result back into the outer frame.
+
+---
+
+### 704. Binary Search
+#### Core Idea
+**Standard Binary Search (Closed Interval `[low, high]`):** compare `nums[mid]` with `target` and discard the half that cannot contain `target`, including `mid` itself.
+#### Recommended Pattern
+```python
+class Solution:
+    def search(self, nums: list[int], target: int) -> int:
+        low, high = 0, len(nums) - 1
+
+        while low <= high:
+            mid = (low + high) // 2
+            if nums[mid] == target:
+                return mid
+            elif nums[mid] > target:
+                high = mid - 1
+            else:
+                low = mid + 1
+
+        return -1
+```
+#### Mistakes to Remember
+- **Condition:** in a closed interval `[low, high]`, use `while low <= high:` (not `<`), otherwise the final single-element interval is skipped.
+- **Shrink direction:** when `nums[mid] > target` in an ascending array, `target` is on the **left** (`high = mid - 1`), not the right.
+- **Exclude `mid`:** once `nums[mid] != target`, always update with `mid - 1` and `mid + 1`; setting `low = mid` or `high = mid` causes an infinite loop when `low + 1 == high`.
+#### Complexity
+- Time: `O(log n)`; Space: `O(1)`.
+#### Takeaway
+Closed interval `[low, high]` pairs `while low <= high:` with `low = mid + 1` and `high = mid - 1`.
+
+---
+
+### 34. Find First and Last Position of Element in Sorted Array
+#### Core Idea
+**Two Binary Searches (Boundary Finding):** reuse the closed-interval template. When `nums[mid] == target`, record `ans = mid` instead of returning immediately, then keep shrinking left (`high = mid - 1`) for the first position or right (`low = mid + 1`) for the last position.
+#### Recommended Pattern
+```python
+class Solution:
+    def searchRange(self, nums: list[int], target: int) -> list[int]:
+        def find_bound(is_left: bool) -> int:
+            low, high = 0, len(nums) - 1
+            ans = -1
+
+            while low <= high:
+                mid = (low + high) // 2
+                if nums[mid] == target:
+                    ans = mid
+                    if is_left:
+                        high = mid - 1
+                    else:
+                        low = mid + 1
+                elif nums[mid] > target:
+                    high = mid - 1
+                else:
+                    low = mid + 1
+
+            return ans
+
+        left = find_bound(True)
+        if left == -1:
+            return [-1, -1]
+        return [left, find_bound(False)]
+```
+#### Mistakes to Remember
+- Expanding linearly outward from a single match degrades to `O(n)` when all elements equal `target`, violating the `O(log n)` requirement.
+- When indexing neighbors in Python, always guard against `0` and `len(nums) - 1` — `nums[0 - 1]` wraps around to `nums[-1]` silently instead of stopping.
+- Return `[-1, -1]` early if the left bound is `-1` to skip the second search.
+#### Complexity
+- Time: `O(log n)`; Space: `O(1)`.
+#### Takeaway
+To find the first or last occurrence, save `mid` as a candidate and keep binary searching in the target direction.
+
+---
+
+### 74. Search a 2D Matrix
+#### Core Idea
+**Virtual Flattening:** treat the sorted `m x n` matrix as a single sorted 1D array of length `m * n`. Map 1D index `mid` to 2D coordinates via `(mid // n, mid % n)` and run standard binary search.
+#### Recommended Pattern
+```python
+class Solution:
+    def searchMatrix(self, matrix: list[list[int]], target: int) -> bool:
+        m, n = len(matrix), len(matrix[0])
+        low, high = 0, m * n - 1
+
+        while low <= high:
+            mid = (low + high) // 2
+            val = matrix[mid // n][mid % n]
+            if val == target:
+                return True
+            elif val > target:
+                high = mid - 1
+            else:
+                low = mid + 1
+
+        return False
+```
+#### Mistakes to Remember
+- Always divide and modulo by the **number of columns `n`** (not rows `m`): `row = mid // n`, `col = mid % n`.
+- Avoid nesting two binary searches inside the same `while` loop; either flatten into one loop or run two separate sequential loops (find row, then find column).
+- Watch out for unreachable `elif` branches after exhausting `==`, `>`, and `<`.
+#### Complexity
+- Time: `O(log(m * n))`; Space: `O(1)`.
+#### Takeaway
+When a 2D matrix is globally sorted row by row, map `mid` with `(mid // n, mid % n)` to reuse the exact 1D binary search template.
+
+---
+
+### 153. Find Minimum in Rotated Sorted Array
+#### Core Idea
+**Compare `mid` with `high`:** a rotated sorted array splits into two ascending slopes. Every element on the left slope is strictly greater than `nums[high]`. If `nums[mid] > nums[high]`, the minimum lies strictly to the right (`low = mid + 1`); otherwise `mid` itself could be the minimum (`high = mid`).
+#### Recommended Pattern
+```python
+class Solution:
+    def findMin(self, nums: list[int]) -> int:
+        low, high = 0, len(nums) - 1
+
+        while low < high:
+            mid = (low + high) // 2
+            if nums[mid] > nums[high]:
+                low = mid + 1
+            else:
+                high = mid
+
+        return nums[low]
+```
+#### Mistakes to Remember
+- **Why `while low < high:` (no `=`):** because the `else` branch keeps `mid` (`high = mid`), using `low <= high` loops forever once `low == high` (since `nums[mid] > nums[high]` is always `False`, so `high` never changes).
+- Do not compare `nums[mid]` with `nums[mid + 1]` — both slopes are ascending, and `mid + 1` can go out of bounds on a single-element array.
+- Do not compare with `nums[low]`, because it fails on unrotated arrays like `[1, 2, 3, 4, 5]`.
+- With `low < high` and floor division `mid = (low + high) // 2`, we always have `low <= mid < high`, so both branches strictly shrink the interval.
+#### Complexity
+- Time: `O(log n)`; Space: `O(1)`.
+#### Takeaway
+When `mid` must be retained as a valid candidate (`high = mid`), pair it with `while low < high:` and return `nums[low]` after the loop.
+
+---
+
+### 33. Search in Rotated Sorted Array
+#### Core Idea
+**Identify the Sorted Half:** splitting a rotated sorted array at `mid` guarantees that at least one side (`[low, mid]` or `[mid, high]`) is strictly sorted. Check whether `target` falls within the sorted half's bounds; if so, search inside it, otherwise search the other half.
+#### Recommended Pattern
+```python
+class Solution:
+    def search(self, nums: list[int], target: int) -> int:
+        low, high = 0, len(nums) - 1
+
+        while low <= high:
+            mid = (low + high) // 2
+            if nums[mid] == target:
+                return mid
+            elif nums[low] <= nums[mid]:
+                if nums[low] <= target < nums[mid]:
+                    high = mid - 1
+                else:
+                    low = mid + 1
+            else:
+                if nums[mid] < target <= nums[high]:
+                    low = mid + 1
+                else:
+                    high = mid - 1
+
+        return -1
+```
+#### Mistakes to Remember
+- **Must use `<=` in `nums[low] <= nums[mid]`:** on a 2-element subarray like `[3, 1]` with `target = 1`, `low == mid == 0`. Using strict `<` misclassifies the right half as sorted and discards `1`.
+- Exclude `mid` in the range checks (`nums[low] <= target < nums[mid]`, `nums[mid] < target <= nums[high]`) and use chained comparisons for clarity.
+- Prefer descriptive pointer names (`low, high` or `left, right`) over `l, h` to avoid confusing `l` with `1`.
+#### Complexity
+- Time: `O(log n)`; Space: `O(1)`.
+#### Takeaway
+At each step, only make range decisions on the **guaranteed sorted half**; keep `<=` when checking `nums[low] <= nums[mid]`.
